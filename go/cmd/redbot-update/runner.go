@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"time"
 
 	"github.com/cog-creators/redbot-update-wrapper/go/internal/logutils"
@@ -64,6 +65,7 @@ type ProcessRunner struct {
 	currentCmd     *exec.Cmd
 	wrapperVersion string
 	wrapperExe     string
+	runnerPid      int
 	runnerDir      string
 	pythonExe      string
 	startArgs      []string
@@ -73,6 +75,7 @@ func NewProcessRunner(wrapperVersion, wrapperExe, pythonExe string) *ProcessRunn
 	return &ProcessRunner{
 		wrapperVersion: wrapperVersion,
 		wrapperExe:     wrapperExe,
+		runnerPid:      os.Getpid(),
 		pythonExe:      pythonExe,
 		startArgs:      append([]string{"-m", "redbot._update"}, os.Args[1:]...),
 	}
@@ -232,6 +235,7 @@ func (r *ProcessRunner) Start() error {
 	cmd.Env = append(os.Environ(),
 		"REDBOT_UPDATE_RUNNER_WRAPPER_VERSION="+r.wrapperVersion,
 		"REDBOT_UPDATE_RUNNER_WRAPPER_EXE="+r.wrapperExe,
+		"REDBOT_UPDATE_RUNNER_PID="+strconv.Itoa(r.runnerPid),
 		"REDBOT_UPDATE_RUNNER_DIR="+r.runnerDir,
 	)
 	log.Debug("Starting Python process", "args", r.startArgs)
