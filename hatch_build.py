@@ -197,9 +197,10 @@ class CustomBuildHook(BuildHookInterface):
         return [f"go-bin=={go_mod.toolchain_version}"]
 
     def initialize(self, version: str, build_data: Dict[str, Any]) -> None:
+        generate_args = ("generate", "./go/cmd/redbot-update")
         if self.target_name == "sdist":
             go_bin_args = _get_go_bin_args(prefer_system=not self._force_use_go_bin)
-            generate_command = (*go_bin_args, "generate", "./go/cmd/redbot-update")
+            generate_command = (*go_bin_args, *generate_args)
 
             self.app.display_info("Generating redbot-update resources")
             subprocess.check_call(generate_command)
@@ -225,6 +226,18 @@ class CustomBuildHook(BuildHookInterface):
         env["CGO_ENABLED"] = "0"
 
         go_bin_args = _get_go_bin_args(prefer_system=not self._force_use_go_bin)
+        if not os.path.exists("./go/cmd/redbot-update/generated_versioninfo.go"):
+            if self._go_target is not None:
+                raise RuntimeError(
+                    "redbot-update resources need to be pre-generated"
+                    " when custom platform tag or target are used."
+                )
+            generate_command = (*go_bin_args, *generate_args)
+
+            self.app.display_info("Generating redbot-update resources")
+            subprocess.check_call(generate_command)
+            self.app.display_success("Generated redbot-update resources")
+
         build_command = (
             *go_bin_args,
             "build",
